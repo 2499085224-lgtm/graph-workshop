@@ -32,13 +32,35 @@ const gridValue = (value: AnswerValue | undefined, rows: number, cols: number): 
   return base.map((row, rowIndex) => row.map((_, colIndex) => (value as string[][])[rowIndex]?.[colIndex] ?? ''))
 }
 
-const drawPaper = (): ExamQuestion[] => {
-  const pool = [...EXAM_QUESTIONS]
+const shuffle = <T,>(items: T[]): T[] => {
+  const pool = [...items]
   for (let index = pool.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(Math.random() * (index + 1))
     ;[pool[index], pool[swap]] = [pool[swap], pool[index]]
   }
-  return pool.slice(0, 10)
+  return pool
+}
+
+const isJudgment = (question: ExamQuestion) =>
+  question.kind === 'single' && question.options.length === 2 && question.options[0] === '对'
+
+const drawPaper = (): ExamQuestion[] => {
+  const picked: ExamQuestion[] = []
+  const take = (question: ExamQuestion | undefined) => {
+    if (question && !picked.some((item) => item.id === question.id)) picked.push(question)
+  }
+  const groups = [
+    (question: ExamQuestion) => question.kind === 'single' && !isJudgment(question),
+    isJudgment,
+    (question: ExamQuestion) => question.kind === 'fill',
+    (question: ExamQuestion) => question.kind === 'order',
+  ]
+  for (const match of groups) take(shuffle(EXAM_QUESTIONS.filter(match))[0])
+  for (const question of shuffle(EXAM_QUESTIONS)) {
+    if (picked.length >= 10) break
+    take(question)
+  }
+  return shuffle(picked)
 }
 
 const sameNumber = (a: string, b: string) => {
@@ -46,6 +68,22 @@ const sameNumber = (a: string, b: string) => {
   if (left === '') return false
   if (b === '∞' || b === 'INF') return left === '∞' || left.toUpperCase() === 'INF'
   return Number(left) === Number(b)
+}
+
+const hasAnswer = (question: ExamQuestion, value: AnswerValue | undefined): boolean => {
+  if (value === undefined) return false
+  if (question.kind === 'single') return typeof value === 'number'
+  if (question.kind === 'order') return Array.isArray(value) && value.length === question.answer.length
+  if (question.kind === 'table') {
+    if (!Array.isArray(value) || !Array.isArray(value[0])) return false
+    return question.answers.every((row, rowIndex) =>
+      row.every((_, colIndex) => ((value as string[][])[rowIndex]?.[colIndex] ?? '').trim() !== ''),
+    )
+  }
+  const payload = blankValue(value)
+  const blanksFilled = question.blanks.every((_, index) => (payload.blanks[index] ?? '').trim() !== '')
+  if (question.kind === 'critical') return payload.edges.length === question.criticalEdges.length && blanksFilled
+  return blanksFilled
 }
 
 const sameSet = (a: string[], b: string[]) => {
@@ -87,10 +125,12 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
   const [secondsLeft, setSecondsLeft] = useState(EXAM_SECONDS)
   const [paper, setPaper] = useState<ExamQuestion[]>([])
   const [result, setResult] = useState<{ score: number; seconds: number; mock: boolean } | null>(null)
+  const [confirmSubmit, setConfirmSubmit] = useState(false)
 
   const question = paper[index]
   const total = paper.length
-  const answered = paper.filter((item) => answers[item.id] !== undefined).length
+  const answered = paper.filter((item) => hasAnswer(item, answers[item.id])).length
+  const unanswered = total - answered
   const mock = mode === 'mock'
 
   useEffect(() => {
@@ -109,11 +149,21 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
 
   const submit = (auto = false) => {
     if (result) return
+    setConfirmSubmit(false)
     const score = paper.reduce((sum, item) => sum + (grade(item, answers[item.id]) ? item.points : 0), 0)
     const used = EXAM_SECONDS - secondsLeft
     setResult({ score, seconds: used, mock })
     play(score >= 60 ? 'win' : 'dong')
     if (mock || auto) addExam({ at: new Date().toISOString(), score, total: 100, seconds: used })
+  }
+
+  const requestSubmit = () => {
+    if (result) return
+    if (unanswered > 0) {
+      setConfirmSubmit(true)
+      return
+    }
+    submit()
   }
 
   useEffect(() => {
@@ -734,6 +784,14 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
           上一题
         </button>
         <span className="hidden text-lg font-black text-[#8A8A8A] sm:inline">已答 {answered}/{total}</span>
+        {mock && !result && index < total - 1 && (
+          <button
+            onClick={requestSubmit}
+            className="rounded-2xl border-2 border-b-4 border-[#E5B400] bg-sun px-3 py-3 text-lg font-black text-ink transition-all active:translate-y-[2px] active:border-b-2"
+          >
+            交卷
+          </button>
+        )}
         {index < total - 1 ? (
           <button
             onClick={() => setIndex((current) => current + 1)}
@@ -744,7 +802,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
           </button>
         ) : (
           <button
-            onClick={() => submit()}
+            onClick={() => (mock ? requestSubmit() : submit())}
             className="ml-auto flex items-center gap-2 rounded-2xl border-2 border-b-4 border-[#E5B400] bg-sun px-6 py-3 text-lg font-black text-ink transition-all active:translate-y-[2px] active:border-b-2"
           >
             {mock ? '交卷' : '看结果'}
@@ -752,6 +810,43 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
           </button>
         )}
       </div>
+
+      <AnimatePresence>
+        {confirmSubmit && (
+          <motion.div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#3C3C3C]/50 p-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="w-full max-w-md rounded-3xl border-2 border-line bg-white p-6 text-center"
+              initial={{ scale: 0.9, y: 16 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+            >
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-sun-soft">
+                <Clock size={40} strokeWidth={3} className="text-[#B98A00]" />
+              </div>
+              <h3 className="mt-4 text-2xl font-black">还有 {unanswered} 题没做</h3>
+              <p className="mt-2 text-xl font-bold text-[#5C5C5C]">现在交卷，这些题按 0 分算。</p>
+              <button
+                onClick={() => setConfirmSubmit(false)}
+                className="mt-6 w-full rounded-2xl border-2 border-b-4 border-[#46A302] bg-grass px-6 py-3.5 text-xl font-black text-white transition-all active:translate-y-[2px] active:border-b-2"
+              >
+                继续作答
+              </button>
+              <button
+                onClick={() => submit()}
+                className="mt-3 w-full rounded-2xl border-2 border-b-4 border-[#E5E5E5] bg-white px-6 py-3.5 text-xl font-black text-[#8A8A8A] transition-all active:translate-y-[2px] active:border-b-2"
+              >
+                仍然交卷
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

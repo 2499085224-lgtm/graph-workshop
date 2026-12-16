@@ -29,6 +29,11 @@ st.markdown(
         display: block;
         border: none !important;
     }
+    iframe[title="streamlit.components.v1.html"] {
+        height: 100vh !important;
+        width: 100% !important;
+    }
+    [data-testid="stAppViewContainer"] { height: 100vh; overflow: hidden; }
     </style>
     """,
     unsafe_allow_html=True,

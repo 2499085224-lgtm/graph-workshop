@@ -246,9 +246,9 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     figure: 'dijkstra',
     figureSpec: graph18,
     explanation: [
-      'dist(b)=min(20,15+4)=19，dist(c)=15。',
-      '选 c 后，dist(f)=15+10=25。',
-      '选 b 后，dist(e)=19+10=29；选 f 后，dist(d)=25+4=29。',
+      'dist(b)=2，dist(c)=min(5,2+1)=3。',
+      '选 b 后，dist(d)=2+3=5；选 c 后，dist(f)=3+1=4。',
+      '选 d 后，dist(e)=5+1=6。',
       '依次为 f,d,e。',
     ],
   },
@@ -480,7 +480,7 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     explanation: [
       've(2)=5，ve(3)=6，ve(4)=12，ve(5)=15，ve(6)=16，ve(7)=16，ve(8)=19，ve(9)=21，ve(10)=23。',
       '两条关键路径：1→3→4→5→7→9→10 与 1→3→4→5→8→9→10。',
-      '关键活动为 a2、a4、a6、a8、a9、a10、a11、a13。',
+      '关键活动为 a2、a4、a6、a8、a9、a11、a12、a13。',
       'a3 的 e=5、l=vl(4)−3=9，d=l−e=4；工期 23 天。',
     ],
   },

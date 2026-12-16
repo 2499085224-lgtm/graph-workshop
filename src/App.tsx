@@ -39,7 +39,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-dvh overflow-x-hidden bg-canvas">
       <NavBar
         tab={tab}
         onTab={setTab}
@@ -55,7 +55,7 @@ export default function App() {
         }}
       />
 
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:pb-24 md:pt-8">
         {tab === 'learn' && (
           <PathMap
             completed={progress.completed}

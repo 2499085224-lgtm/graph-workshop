@@ -66,8 +66,8 @@ export default function Step02Degree() {
           }
 
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
-      <div>
+    <div className="grid items-center gap-4 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
+      <div className="order-2 lg:order-1">
         <Segmented
           options={[
             { value: 'undirected', label: '无向图' },
@@ -84,7 +84,7 @@ export default function Step02Degree() {
         </h2>
       </div>
 
-      <div className="rounded-[32px] border-2 border-line bg-white p-3 sm:p-6">
+      <div className="order-1 rounded-[28px] border-2 border-line bg-white p-2 sm:rounded-[32px] sm:p-6 lg:order-2">
         <GraphBoard
           layout={SQUARE}
           vertices={[0, 1, 2, 3]}

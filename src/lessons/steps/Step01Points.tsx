@@ -15,8 +15,8 @@ const COLORS = Object.fromEntries(SQUARE_EDGES.map((edge) => [edge.id, C.grass])
 export default function Step01Points({ beat }: { beat: number }) {
   const revealed = beat >= 1
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
-      <div>
+    <div className="grid items-center gap-4 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
+      <div className="order-2 lg:order-1">
         <motion.h2
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -40,7 +40,7 @@ export default function Step01Points({ beat }: { beat: number }) {
         </AnimatePresence>
       </div>
 
-      <div className="rounded-[32px] border-2 border-line bg-white p-3 sm:p-6">
+      <div className="order-1 rounded-[28px] border-2 border-line bg-white p-2 sm:rounded-[32px] sm:p-6 lg:order-2">
         <GraphBoard
           layout={SQUARE}
           vertices={[0, 1, 2, 3]}

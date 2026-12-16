@@ -47,8 +47,8 @@ export default function Step04List() {
         只把真正相连的点串成<span className="text-grass">链表</span>。
       </h2>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[440px_1fr] lg:items-start">
-        <div>
+      <div className="mt-4 grid gap-5 lg:grid-cols-[440px_1fr] lg:items-start lg:gap-8">
+        <div className="order-2 lg:order-1">
           {phase === 'list' ? (
             <div className="flex w-full max-w-[420px] flex-col gap-2.5">
               {[0, 1, 2, 3].map((from) => (
@@ -146,7 +146,7 @@ export default function Step04List() {
           )}
         </div>
 
-        <div className="rounded-[32px] border-2 border-line bg-white p-3 sm:p-6">
+        <div className="order-1 rounded-[28px] border-2 border-line bg-white p-2 sm:rounded-[32px] sm:p-6 lg:order-2">
           <GraphBoard
             layout={SQUARE}
             vertices={[0, 1, 2, 3]}

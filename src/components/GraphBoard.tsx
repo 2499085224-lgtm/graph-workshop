@@ -78,7 +78,7 @@ export default function GraphBoard({
   ariaLabel,
 }: Props) {
   return (
-    <div className={`relative mx-auto w-full max-w-[460px] ${className}`}>
+    <div className={`relative mx-auto w-full max-w-[min(100%,38dvh)] sm:max-w-[460px] ${className}`}>
       <svg viewBox="0 0 400 400" className="block w-full overflow-visible" role="img" aria-label={ariaLabel}>
         {zones?.map((zone, index) => {
           const points = zone.ids.map((id) => layout[id]).filter(Boolean)
@@ -317,6 +317,9 @@ export default function GraphBoard({
               >
                 {label}
               </text>
+              {onVertexClick && (
+                <circle cx={pt.x} cy={pt.y} r={radius + 14} fill="transparent" stroke="transparent" />
+              )}
             </motion.g>
           )
         })}

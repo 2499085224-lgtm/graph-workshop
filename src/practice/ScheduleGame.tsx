@@ -231,7 +231,7 @@ export default function ScheduleGame({ best, recordStars, onExit }: Props) {
       </div>
 
       {won ? (
-        <div className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)_+_5.5rem)] z-40 flex justify-center px-4 md:bottom-5">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[620px] rounded-3xl border-2 border-[#46A302] bg-grass-soft p-5 shadow-[0_14px_40px_rgba(0,0,0,0.18)]">
           <div className="flex items-center gap-3">
             <span className="text-2xl font-black text-grass-dark">

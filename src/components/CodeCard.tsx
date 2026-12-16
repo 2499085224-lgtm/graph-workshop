@@ -31,7 +31,7 @@ function rich(text: string): ReactNode {
 
 export default function CodeCard({ code, active, onJump, className = '' }: Props) {
   return (
-    <div className={`w-full min-w-0 max-w-full overflow-x-auto rounded-2xl border-2 border-line bg-[#FBFBFB] p-2 ${className}`}>
+    <div className={`w-full min-w-0 max-w-full overflow-auto rounded-2xl border-2 border-line bg-[#FBFBFB] p-2 max-h-[38dvh] lg:max-h-none ${className}`}>
       {code.map((line, index) => {
         const isActive = active.includes(index)
         const clickable = Boolean(onJump)

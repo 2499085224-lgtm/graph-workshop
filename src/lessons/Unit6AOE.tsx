@@ -12,7 +12,7 @@ import Stepper from '../components/Stepper'
 import { useSteps } from '../lib/useSteps'
 import { play } from '../lib/sound'
 
-const AOE_LAYOUT = { 0: { x: 50, y: 200 }, 1: { x: 175, y: 92 }, 2: { x: 175, y: 308 }, 3: { x: 310, y: 200 }, 4: { x: 420, y: 200 } }
+const AOE_LAYOUT = { 0: { x: 50, y: 200 }, 1: { x: 172, y: 92 }, 2: { x: 172, y: 308 }, 3: { x: 276, y: 200 }, 4: { x: 362, y: 200 } }
 
 const AOE_EDGES = [
   { id: '0-1', from: 0, to: 1, w: 6 },

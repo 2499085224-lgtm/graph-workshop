@@ -117,9 +117,9 @@ export default function Step03Matrix() {
         把连接关系填进<span className="text-sky">表格</span>，就是邻接矩阵。
       </h2>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[440px_1fr] lg:items-start">
-        <div className="w-full">
-          <div className="grid w-full max-w-[420px] grid-cols-5 gap-2">
+      <div className="mt-4 grid gap-5 lg:grid-cols-[440px_1fr] lg:items-start lg:gap-8">
+        <div className="order-2 w-full lg:order-1">
+          <div className="grid w-full max-w-[300px] grid-cols-5 gap-1.5 sm:max-w-[420px] sm:gap-2">
             <div />
             {[0, 1, 2, 3].map((j) => (
               <div key={`head-${j}`} className="grid aspect-square place-items-center text-xl font-black">
@@ -141,7 +141,7 @@ export default function Step03Matrix() {
                         setFocus(findEdge(edges, i, j) ? null : { i, j })
                         toggleEdge(i, j)
                       }}
-                      className={`relative grid aspect-square place-items-center overflow-hidden rounded-2xl border-2 text-2xl font-black transition-colors ${
+                      className={`relative grid aspect-square place-items-center overflow-hidden rounded-xl border-2 text-xl font-black transition-colors sm:rounded-2xl sm:text-2xl ${
                         isFocus ? 'border-grass bg-grass-soft' : 'border-line bg-white'
                       }`}
                     >
@@ -198,8 +198,8 @@ export default function Step03Matrix() {
           </div>
         </div>
 
-        <div className="rounded-[32px] border-2 border-line bg-white p-3 sm:p-6">
-          <div className="mb-4 flex justify-center">
+        <div className="order-1 rounded-[28px] border-2 border-line bg-white p-2 sm:rounded-[32px] sm:p-6 lg:order-2">
+          <div className="mb-3 flex justify-center sm:mb-4">
             <WeightSwitch on={weighted} onToggle={handleWeighted} />
           </div>
           <GraphBoard

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronRight, Flame, HeartCrack, LayoutGrid, RotateCcw, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import FeedbackBanner from '../components/FeedbackBanner'
 import MiniFigure from '../components/MiniFigure'
 import { play } from '../lib/sound'
@@ -23,10 +23,22 @@ export default function QuizRunner({ questions, onExit, addWrong, resolveWrong, 
   const [picks, setPicks] = useState<Record<string, number>>({})
   const [drawer, setDrawer] = useState(false)
   const [round, setRound] = useState(0)
+  const feedbackRef = useRef<HTMLDivElement>(null)
 
   const question = questions[index]
   const picked = picks[question.id]
   const total = questions.length
+
+  useEffect(() => {
+    if (picked === undefined) return
+    const timer = window.setTimeout(() => feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
+    return () => window.clearTimeout(timer)
+  }, [picked])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [index])
+
   const answeredCount = useMemo(() => Object.keys(picks).length, [picks])
   const correctCount = useMemo(
     () => questions.filter((item) => picks[item.id] === item.answer).length,
@@ -100,7 +112,7 @@ export default function QuizRunner({ questions, onExit, addWrong, resolveWrong, 
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-28 md:pb-0">
       <div className="flex items-center gap-3">
         <button
           onClick={onExit}
@@ -179,7 +191,7 @@ export default function QuizRunner({ questions, onExit, addWrong, resolveWrong, 
 
       <AnimatePresence>
         {picked !== undefined && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+          <motion.div ref={feedbackRef} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             {picked === question.answer ? (
               <FeedbackBanner
                 tone="grass"
@@ -199,7 +211,7 @@ export default function QuizRunner({ questions, onExit, addWrong, resolveWrong, 
         )}
       </AnimatePresence>
 
-      <div className="flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] z-20 flex items-center gap-2 border-t-2 border-line bg-canvas/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:mt-2 md:flex-nowrap md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
         <button
           onClick={() => setDrawer((open) => !open)}
           className={`flex items-center gap-2 rounded-2xl border-2 border-b-4 px-4 py-3 text-lg font-black transition-all active:translate-y-[2px] active:border-b-2 ${

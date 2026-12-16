@@ -247,7 +247,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 pb-28 md:pb-0">
       <div className="flex items-center gap-3">
         <button onClick={exit} aria-label="退出" className="grid h-12 w-12 place-items-center rounded-2xl border-2 border-line bg-white text-[#A3A3A3]">
           <X size={26} strokeWidth={3} />
@@ -494,7 +494,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
         </motion.div>
       </AnimatePresence>
 
-      <div className="flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 border-t-2 border-line bg-canvas/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:mt-2 md:flex-nowrap md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
         <button
           onClick={() => setIndex((current) => Math.max(0, current - 1))}
           disabled={index === 0}
@@ -503,7 +503,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
           <ChevronLeft size={20} strokeWidth={4} />
           上一题
         </button>
-        <span className="text-lg font-black text-[#8A8A8A]">已答 {answered}/{total}</span>
+        <span className="hidden text-lg font-black text-[#8A8A8A] sm:inline">已答 {answered}/{total}</span>
         {index < total - 1 ? (
           <button
             onClick={() => setIndex((current) => current + 1)}

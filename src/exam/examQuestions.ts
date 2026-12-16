@@ -181,7 +181,7 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     figure: 'matrix',
     points: 10,
     prompt: '这张无向图的顶点 2 有几个邻居？整张图分成几个连通块？',
-    layout: { 0: { x: 100, y: 110 }, 1: { x: 240, y: 110 }, 2: { x: 170, y: 250 }, 3: { x: 340, y: 300 }, 4: { x: 420, y: 200 } },
+    layout: { 0: { x: 100, y: 110 }, 1: { x: 240, y: 110 }, 2: { x: 170, y: 250 }, 3: { x: 300, y: 300 }, 4: { x: 365, y: 300 } },
     vertices: [0, 1, 2, 3, 4],
     edges: [
       { id: '0-1', from: 0, to: 1 },

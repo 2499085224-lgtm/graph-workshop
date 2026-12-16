@@ -286,7 +286,7 @@ function Step4Floyd({ progress, onExit, onNext }: { progress: number; onExit: ()
                 <button
                   key={value}
                   onClick={() => setK(value)}
-                  className={`grid h-14 w-14 place-items-center rounded-2xl border-2 border-b-4 text-2xl font-black transition-all active:translate-y-[2px] active:border-b-2 ${
+                  className={`grid h-12 w-12 place-items-center rounded-2xl border-2 border-b-4 text-2xl font-black transition-all active:translate-y-[2px] active:border-b-2 sm:h-14 sm:w-14 ${
                     k === value ? 'border-[#A568CC] bg-purple text-white' : 'border-line bg-white text-ink'
                   }`}
                 >
@@ -295,13 +295,13 @@ function Step4Floyd({ progress, onExit, onNext }: { progress: number; onExit: ()
               ))}
             </div>
             <div className="rounded-2xl border-2 border-line bg-white p-3">
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
                 {matrix.map((row, i) =>
                   row.map((value, j) => (
                     <motion.div
                       key={`${i}-${j}`}
                       animate={isChanged(i, j) ? { scale: [0.9, 1.06, 1] } : { scale: 1 }}
-                      className={`grid h-12 place-items-center rounded-xl border-2 text-lg font-black ${
+                      className={`grid h-11 place-items-center rounded-xl border-2 text-lg font-black sm:h-12 ${
                         isChanged(i, j)
                           ? 'border-amber bg-amber-soft text-amber-dark'
                           : i === j

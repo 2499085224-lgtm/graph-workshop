@@ -51,7 +51,7 @@ export default function Step05Quiz({ onPass, settled, streak, completedCount }: 
 
   if (settled) {
     return (
-      <div className="mx-auto flex min-h-[560px] max-w-xl flex-col items-center justify-center py-4 text-center">
+      <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col items-center justify-center py-4 text-center sm:min-h-[560px]">
         <motion.div
           initial={{ scale: 0, rotate: -14 }}
           animate={{ scale: 1, rotate: 0 }}
@@ -142,7 +142,7 @@ export default function Step05Quiz({ onPass, settled, streak, completedCount }: 
             initial={{ y: 56, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 56, opacity: 0 }}
-            className="pointer-events-none fixed inset-x-0 bottom-[108px] z-40 flex justify-center px-4"
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)_+_6.5rem)] z-40 flex justify-center px-4"
           >
             <div className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-grass-dark bg-grass px-8 py-4 text-xl font-black text-white">
               <PartyPopper size={26} />
@@ -156,7 +156,7 @@ export default function Step05Quiz({ onPass, settled, streak, completedCount }: 
             initial={{ y: 56, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 56, opacity: 0 }}
-            className="pointer-events-none fixed inset-x-0 bottom-[108px] z-40 flex justify-center px-4"
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)_+_6.5rem)] z-40 flex justify-center px-4"
           >
             <div className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-coral-dark bg-coral px-8 py-4 text-xl font-black text-white">
               <RotateCcw size={26} />

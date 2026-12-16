@@ -199,7 +199,7 @@ export default function RoadGame({ best, recordStars, onExit }: Props) {
       </div>
 
       {won ? (
-        <div className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)_+_5.5rem)] z-40 flex justify-center px-4 md:bottom-5">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}

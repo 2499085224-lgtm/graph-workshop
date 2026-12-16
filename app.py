@@ -18,26 +18,33 @@ st.markdown(
     [data-testid="stSidebar"], [data-testid="collapsedControl"] {
         display: none !important;
     }
-    [data-testid="stAppViewContainer"] { padding: 0 !important; }
-    [data-testid="stAppViewContainer"] > .main { padding: 0 !important; }
+    html, body, .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stMainBlockContainer"],
     .block-container {
         padding: 0 !important;
+        margin: 0 !important;
         max-width: 100% !important;
+        height: 100dvh !important;
+        min-height: 100dvh !important;
+        overflow: hidden !important;
     }
     [data-testid="stVerticalBlock"] { gap: 0 !important; }
     [data-testid="stIFrame"], iframe {
         display: block;
         border: none !important;
+        margin: 0 !important;
     }
     iframe[title="streamlit.components.v1.html"] {
         height: 100vh !important;
+        height: 100dvh !important;
         width: 100% !important;
     }
-    [data-testid="stAppViewContainer"] { height: 100vh; overflow: hidden; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 html = (Path(__file__).parent / "dist" / "index.html").read_text(encoding="utf-8")
-components.html(html, height=920, scrolling=True)
+components.html(html, height=1000, scrolling=False)

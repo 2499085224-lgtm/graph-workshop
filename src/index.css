@@ -4,12 +4,26 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
   @apply bg-canvas text-ink antialiased;
+  overflow-x: hidden;
+  touch-action: manipulation;
 }
 
-button {
+#root {
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+button,
+a {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
 }

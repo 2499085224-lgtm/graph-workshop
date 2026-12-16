@@ -1,3 +1,5 @@
+*.pdf
+*.tsbuildinfo
 node_modules/
 shots/
 shots2/

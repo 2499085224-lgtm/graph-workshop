@@ -3,6 +3,7 @@ import { Check, ChevronRight, Flame, HeartCrack, LayoutGrid, RotateCcw, X } from
 import { useEffect, useMemo, useRef, useState } from 'react'
 import FeedbackBanner from '../components/FeedbackBanner'
 import MiniFigure from '../components/MiniFigure'
+import QuestionFigure from '../components/QuestionFigure'
 import { play } from '../lib/sound'
 import type { Question } from './questions'
 
@@ -146,8 +147,12 @@ export default function QuizRunner({ questions, onExit, addWrong, resolveWrong, 
           transition={{ duration: 0.18 }}
           className="rounded-3xl border-2 border-line bg-white p-5 sm:p-7"
         >
-          <span className="rounded-full bg-sky-soft px-3 py-1.5 text-lg font-black text-sky-dark">{question.topic}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-sky-soft px-3 py-1.5 text-lg font-black text-sky-dark">{question.topic}</span>
+            <span className="rounded-full bg-sun-soft px-3 py-1.5 text-lg font-black text-[#B98A00]">{question.source}</span>
+          </div>
           <h2 className="mt-4 text-xl font-black leading-relaxed sm:text-2xl">{question.text}</h2>
+          {question.figureSpec && <QuestionFigure spec={question.figureSpec} />}
           <div className="mt-5 flex flex-col gap-3">
             {question.options.map((option, optionIndex) => {
               const isPicked = picked === optionIndex
@@ -197,14 +202,17 @@ export default function QuizRunner({ questions, onExit, addWrong, resolveWrong, 
                 tone="grass"
                 title="漂亮！"
                 hint={wrongMode ? '这道错题已经划掉了。' : undefined}
-                figure={<MiniFigure kind={question.figure} />}
+                solution={question.solution}
+                figure={question.figureSpec ? undefined : <MiniFigure kind={question.figure} />}
               />
             ) : (
               <FeedbackBanner
                 tone="coral"
-                title={question.hint}
+                title="再算一遍"
+                hint={question.hint}
+                solution={question.solution}
                 shakeKey={index}
-                figure={<MiniFigure kind={question.figure} />}
+                figure={question.figureSpec ? undefined : <MiniFigure kind={question.figure} />}
               />
             )}
           </motion.div>

@@ -3,11 +3,12 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock, Flame, Lightbulb, 
 import { useEffect, useState } from 'react'
 import GraphBoard from '../components/GraphBoard'
 import MiniFigure from '../components/MiniFigure'
+import QuestionFigure from '../components/QuestionFigure'
 import { play } from '../lib/sound'
 import type { ExamRecord } from '../lib/useProgress'
 import { EXAM_QUESTIONS, EXAM_SECONDS, UNIT_NAMES, type ExamQuestion } from './examQuestions'
 
-type AnswerValue = number | string[] | { edges: string[]; value: string }
+type AnswerValue = number | string[] | string[][] | { edges: string[]; blanks: string[] }
 
 type Props = {
   exams: ExamRecord[]
@@ -17,19 +18,64 @@ type Props = {
 
 const fmtClock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
-const sameNumber = (a: string, b: string) => a.trim() !== '' && Number(a) === Number(b)
+const blankValue = (value: AnswerValue | undefined): { edges: string[]; blanks: string[] } =>
+  value !== undefined && typeof value === 'object' && !Array.isArray(value)
+    ? { edges: value.edges ?? [], blanks: value.blanks ?? [] }
+    : { edges: [], blanks: [] }
+
+const stringList = (value: AnswerValue | undefined): string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string') ? (value as string[]) : []
+
+const gridValue = (value: AnswerValue | undefined, rows: number, cols: number): string[][] => {
+  const base = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ''))
+  if (!Array.isArray(value) || !Array.isArray(value[0])) return base
+  return base.map((row, rowIndex) => row.map((_, colIndex) => (value as string[][])[rowIndex]?.[colIndex] ?? ''))
+}
+
+const drawPaper = (): ExamQuestion[] => {
+  const pool = [...EXAM_QUESTIONS]
+  for (let index = pool.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1))
+    ;[pool[index], pool[swap]] = [pool[swap], pool[index]]
+  }
+  return pool.slice(0, 10)
+}
+
+const sameNumber = (a: string, b: string) => {
+  const left = a.trim()
+  if (left === '') return false
+  if (b === '∞' || b === 'INF') return left === '∞' || left.toUpperCase() === 'INF'
+  return Number(left) === Number(b)
+}
+
+const sameSet = (a: string[], b: string[]) => {
+  const left = [...new Set(a)].sort()
+  const right = [...new Set(b)].sort()
+  return left.length === right.length && left.every((item, index) => item === right[index])
+}
 
 function grade(question: ExamQuestion, value: AnswerValue | undefined): boolean {
   if (value === undefined) return false
   if (question.kind === 'single') return value === question.answer
   if (question.kind === 'fill') {
     if (!Array.isArray(value)) return false
-    return question.blanks.every((blank, index) => sameNumber(value[index] ?? '', blank.answer))
+    return question.blanks.every((blank, index) => sameNumber((value as string[])[index] ?? '', blank.answer))
+  }
+  if (question.kind === 'order') {
+    if (!Array.isArray(value)) return false
+    return (value as string[]).length === question.answer.length && (value as string[]).every((item, index) => item === question.answer[index])
+  }
+  if (question.kind === 'table') {
+    if (!Array.isArray(value) || value.length === 0 || Array.isArray(value[0]) === false) return false
+    return question.answers.every((row, rowIndex) =>
+      row.every((cell, colIndex) => sameNumber((value as string[][])[rowIndex]?.[colIndex] ?? '', cell)),
+    )
   }
   if (typeof value !== 'object' || Array.isArray(value)) return false
-  const expected = ['0-2', '2-3', '3-4']
-  const picked = [...value.edges].sort()
-  return value.value.trim() === question.blank.answer && picked.join(',') === expected.join(',')
+  return (
+    sameSet(value.edges, question.criticalEdges) &&
+    question.blanks.every((blank, index) => sameNumber(value.blanks[index] ?? '', blank.answer))
+  )
 }
 
 export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
@@ -39,11 +85,12 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const [guide, setGuide] = useState<Record<string, boolean>>({})
   const [secondsLeft, setSecondsLeft] = useState(EXAM_SECONDS)
+  const [paper, setPaper] = useState<ExamQuestion[]>([])
   const [result, setResult] = useState<{ score: number; seconds: number; mock: boolean } | null>(null)
 
-  const question = EXAM_QUESTIONS[index]
-  const total = EXAM_QUESTIONS.length
-  const answered = EXAM_QUESTIONS.filter((item) => answers[item.id] !== undefined).length
+  const question = paper[index]
+  const total = paper.length
+  const answered = paper.filter((item) => answers[item.id] !== undefined).length
   const mock = mode === 'mock'
 
   useEffect(() => {
@@ -62,7 +109,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
 
   const submit = (auto = false) => {
     if (result) return
-    const score = EXAM_QUESTIONS.reduce((sum, item) => sum + (grade(item, answers[item.id]) ? item.points : 0), 0)
+    const score = paper.reduce((sum, item) => sum + (grade(item, answers[item.id]) ? item.points : 0), 0)
     const used = EXAM_SECONDS - secondsLeft
     setResult({ score, seconds: used, mock })
     play(score >= 60 ? 'win' : 'dong')
@@ -76,6 +123,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
 
   const start = (next: 'practice' | 'mock') => {
     setMode(next)
+    setPaper(drawPaper())
     setIndex(0)
     setAnswers({})
     setChecked({})
@@ -93,15 +141,16 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
   const setValue = (value: AnswerValue) => setAnswers((current) => ({ ...current, [question.id]: value }))
 
   if (result) {
-    const topicRows = [...new Set(EXAM_QUESTIONS.map((item) => item.topic))].map((topic) => {
-      const items = EXAM_QUESTIONS.filter((item) => item.topic === topic)
+    const topicRows = [...new Set(paper.map((item) => item.topic))].map((topic) => {
+      const items = paper.filter((item) => item.topic === topic)
       const got = items.reduce((sum, item) => sum + (grade(item, answers[item.id]) ? item.points : 0), 0)
-      return { topic, percent: Math.round((got / (items.length * 10)) * 100) }
+      const possible = items.reduce((sum, item) => sum + item.points, 0)
+      return { topic, percent: Math.round((got / possible) * 100) }
     })
     const weakUnits = [...new Set(
       topicRows
         .filter((row) => row.percent < 60)
-        .map((row) => EXAM_QUESTIONS.find((item) => item.topic === row.topic)?.unit ?? 0),
+        .map((row) => paper.find((item) => item.topic === row.topic)?.unit ?? 0),
     )]
     return (
       <div className="mx-auto w-full max-w-3xl">
@@ -199,8 +248,8 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
               <Trophy size={30} strokeWidth={3} />
             </span>
             <div>
-              <h2 className="text-2xl font-black sm:text-3xl">期末 + 408 真题</h2>
-              <p className="text-xl font-bold text-[#5C5C5C]">7 道单选，3 道动手题。</p>
+              <h2 className="text-2xl font-black sm:text-3xl">教材第 8 章 · 真题考场</h2>
+              <p className="text-xl font-bold text-[#5C5C5C]">{EXAM_QUESTIONS.length} 道题库，随机抽 10 道，每题 10 分。</p>
             </div>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -240,6 +289,9 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
   const value = answers[question.id]
   const revealed = !mock && checked[question.id]
   const isCorrect = revealed ? grade(question, value) : null
+  const cv = blankValue(value)
+  const ov = stringList(value)
+  const tv = question.kind === 'table' ? gridValue(value, question.rows.length, question.cols.length) : []
 
   const check = () => {
     setChecked((current) => ({ ...current, [question.id]: true }))
@@ -275,11 +327,19 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
           transition={{ duration: 0.18 }}
           className="rounded-3xl border-2 border-line bg-white p-5 sm:p-6"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-sky-soft px-3 py-1.5 text-lg font-black text-sky-dark">{question.topic}</span>
-            <span className="rounded-full bg-sun-soft px-3 py-1.5 text-lg font-black text-[#B98A00]">{question.points} 分</span>
+            {question.kind === 'single' && question.options.length === 2 && question.options[0] === '对' && (
+              <span className="rounded-full bg-grass-soft px-3 py-1.5 text-lg font-black text-grass-dark">判断</span>
+            )}
+            {question.source.includes('接口') && (
+              <span className="rounded-full bg-[#F3E8FF] px-3 py-1.5 text-lg font-black text-[#8B44C7]">接口设计</span>
+            )}
+            <span className="rounded-full bg-sun-soft px-3 py-1.5 text-lg font-black text-[#B98A00]">{question.source}</span>
+            <span className="rounded-full bg-canvas px-3 py-1.5 text-lg font-black text-[#5C5C5C]">{question.points} 分</span>
           </div>
           <h2 className="mt-4 text-xl font-black leading-relaxed sm:text-2xl">{question.prompt}</h2>
+          {question.figureSpec && <QuestionFigure spec={question.figureSpec} />}
 
           {question.kind === 'single' && (
             <div className="mt-5 flex flex-col gap-3">
@@ -317,25 +377,28 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
           )}
 
           {question.kind === 'fill' && (
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              <div className="rounded-2xl border-2 border-line bg-white p-2">
-                <GraphBoard
-                  layout={question.layout}
-                  vertices={question.vertices}
-                  edges={question.edges}
-                  directed={question.directed}
-                  edgeLabels={question.edgeLabels}
-                  labels={question.nodes ? Object.fromEntries(question.nodes.map((node) => [node.id, node.label])) : undefined}
-                />
-              </div>
+            <div className={`mt-4 grid gap-4 ${question.layout ? 'lg:grid-cols-2' : ''}`}>
+              {question.layout && question.vertices && question.edges && (
+                <div className="rounded-2xl border-2 border-line bg-white p-2">
+                  <GraphBoard
+                    animateIn={false}
+                    layout={question.layout}
+                    vertices={question.vertices}
+                    edges={question.edges}
+                    directed={question.directed}
+                    edgeLabels={question.edgeLabels}
+                    labels={question.nodes ? Object.fromEntries(question.nodes.map((node) => [node.id, node.label])) : undefined}
+                  />
+                </div>
+              )}
               <div className="flex flex-col gap-3">
                 {question.blanks.map((blank, blankIndex) => (
                   <label key={blank.label} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-white px-4 py-3">
                     <span className="text-xl font-black">{blank.label}</span>
                     <input
-                      value={(Array.isArray(value) ? value[blankIndex] : '') ?? ''}
+                      value={stringList(value)[blankIndex] ?? ''}
                       onChange={(event) => {
-                        const next = Array.isArray(value) ? [...value] : question.blanks.map(() => '')
+                        const next = stringList(value).length ? [...stringList(value)] : question.blanks.map(() => '')
                         next[blankIndex] = event.target.value
                         setValue(next)
                       }}
@@ -343,7 +406,7 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
                       inputMode="numeric"
                       className={`ml-auto w-24 rounded-xl border-2 px-3 py-2 text-center text-2xl font-black outline-none ${
                         revealed
-                          ? sameNumber((Array.isArray(value) ? value[blankIndex] : '') ?? '', blank.answer)
+                          ? sameNumber(stringList(value)[blankIndex] ?? '', blank.answer)
                             ? 'border-grass bg-grass-soft text-grass-dark'
                             : 'border-coral bg-coral-soft text-coral-dark'
                           : 'border-line bg-canvas focus:border-sky'
@@ -359,22 +422,23 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border-2 border-line bg-white p-2">
                 <GraphBoard
+                  animateIn={false}
+                  radius={26}
                   layout={question.layout}
                   vertices={question.vertices}
                   edges={question.edges}
                   directed
+                  showWeights
                   edgeLabels={question.edgeLabels}
                   onEdgeClick={(id) => {
                     if (revealed) return
-                    const current = typeof value === 'object' && !Array.isArray(value) ? value : { edges: [], value: '' }
-                    const edges = current.edges.includes(id) ? current.edges.filter((item) => item !== id) : [...current.edges, id]
-                    setValue({ ...current, edges })
+                    const edges = cv.edges.includes(id) ? cv.edges.filter((item) => item !== id) : [...cv.edges, id]
+                    setValue({ edges, blanks: cv.blanks })
                   }}
                   edgeStyles={Object.fromEntries(
                     question.edges.map((edge) => {
-                      const current = typeof value === 'object' && !Array.isArray(value) ? value : { edges: [], value: '' }
-                      const picked = current.edges.includes(edge.id)
-                      const expected = ['0-2', '2-3', '3-4'].includes(edge.id)
+                      const picked = cv.edges.includes(edge.id)
+                      const expected = question.criticalEdges.includes(edge.id)
                       return [
                         edge.id,
                         revealed
@@ -392,36 +456,202 @@ export default function ExamHub({ exams, addExam, onJumpToUnit }: Props) {
                 />
               </div>
               <div className="flex flex-col gap-3">
-                <label className="flex items-center gap-3 rounded-2xl border-2 border-line bg-white px-4 py-3">
-                  <span className="text-xl font-black">{question.blank.label}</span>
-                  <input
-                    value={typeof value === 'object' && !Array.isArray(value) ? value.value : ''}
-                    onChange={(event) => {
-                      const current = typeof value === 'object' && !Array.isArray(value) ? value : { edges: [], value: '' }
-                      setValue({ ...current, value: event.target.value })
-                    }}
-                    disabled={revealed}
-                    inputMode="numeric"
-                    className={`ml-auto w-24 rounded-xl border-2 px-3 py-2 text-center text-2xl font-black outline-none ${
-                      revealed
-                        ? sameNumber(typeof value === 'object' && !Array.isArray(value) ? value.value : '', question.blank.answer)
-                          ? 'border-grass bg-grass-soft text-grass-dark'
-                          : 'border-coral bg-coral-soft text-coral-dark'
-                        : 'border-line bg-canvas focus:border-sky'
-                    }`}
-                  />
-                </label>
+                {question.blanks.map((blank, blankIndex) => (
+                  <label key={blank.label} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-white px-4 py-3">
+                    <span className="text-xl font-black">{blank.label}</span>
+                    <input
+                      value={cv.blanks[blankIndex] ?? ''}
+                      onChange={(event) => {
+                        const next = question.blanks.map((_, index) => cv.blanks[index] ?? '')
+                        next[blankIndex] = event.target.value
+                        setValue({ edges: cv.edges, blanks: next })
+                      }}
+                      disabled={revealed}
+                      inputMode="numeric"
+                      className={`ml-auto w-28 rounded-xl border-2 px-3 py-2 text-center text-2xl font-black outline-none ${
+                        revealed
+                          ? sameNumber(cv.blanks[blankIndex] ?? '', blank.answer)
+                            ? 'border-grass bg-grass-soft text-grass-dark'
+                            : 'border-coral bg-coral-soft text-coral-dark'
+                          : 'border-line bg-canvas focus:border-sky'
+                      }`}
+                    />
+                  </label>
+                ))}
                 <div className="rounded-2xl border-2 border-line bg-white p-4 text-lg font-black">
                   {revealed ? (
-                    isCorrect ? (
-                      <span className="text-grass-dark">关键路径标对了。</span>
-                    ) : (
-                      <span className="text-coral-dark">关键路径是 0 → 2 → 3 → 4。</span>
-                    )
+                    <span className={isCorrect ? 'text-grass-dark' : 'text-coral-dark'}>
+                      关键路径：{question.criticalEdges.map((id) => question.edgeLabels[id] ?? id).join(' → ')}
+                    </span>
                   ) : (
-                    <span className="text-[#5C5C5C]">点边标记关键活动</span>
+                    <span className="text-[#5C5C5C]">已点关键活动 {cv.edges.length} 条</span>
                   )}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {question.kind === 'order' && (
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div className="rounded-2xl border-2 border-line bg-white p-2">
+                <GraphBoard
+                  animateIn={false}
+                  layout={question.layout}
+                  vertices={question.vertices}
+                  edges={question.edges}
+                  directed={question.directed}
+                  showWeights={question.showWeights}
+                  edgeLabels={question.edgeLabels}
+                  onEdgeClick={
+                    question.pick === 'edge'
+                      ? (id) => {
+                          if (revealed) return
+                          setValue(ov.includes(id) ? ov.filter((item) => item !== id) : [...ov, id])
+                        }
+                      : undefined
+                  }
+                  onVertexClick={
+                    question.pick === 'vertex'
+                      ? (id) => {
+                          if (revealed) return
+                          const key = String(id)
+                          setValue(ov.includes(key) ? ov.filter((item) => item !== key) : [...ov, key])
+                        }
+                      : undefined
+                  }
+                  edgeStyles={
+                    question.pick === 'edge'
+                      ? Object.fromEntries(
+                          question.edges.map((edge) => {
+                            const picked = ov.includes(edge.id)
+                            const expected = question.answer.includes(edge.id)
+                            return [
+                              edge.id,
+                              revealed
+                                ? expected
+                                  ? { color: '#58CC02', width: 10 }
+                                  : picked
+                                    ? { color: '#FF4B4B', width: 10 }
+                                    : {}
+                                : picked
+                                  ? { color: '#FFC800', width: 10 }
+                                  : {},
+                            ]
+                          }),
+                        )
+                      : undefined
+                  }
+                  vertexStyles={
+                    question.pick === 'vertex'
+                      ? Object.fromEntries(
+                          question.vertices.map((id) => {
+                            const picked = ov.includes(String(id))
+                            return [
+                              id,
+                              revealed
+                                ? { fill: picked ? '#FFDFE0' : '#FFFFFF', stroke: picked ? '#FF4B4B' : '#3C3C3C' }
+                                : picked
+                                  ? { fill: '#FFF4CC', stroke: '#E5B400' }
+                                  : {},
+                            ]
+                          }),
+                        )
+                      : undefined
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-3">
+                <div className="min-h-24 rounded-2xl border-2 border-line bg-white p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ov.length === 0 && <span className="text-lg font-black text-[#A3A3A3]">0 步</span>}
+                    {ov.map((id, order) => (
+                      <span key={`${id}-${order}`} className="flex items-center gap-1 rounded-full bg-sun-soft px-3 py-1.5 text-lg font-black text-[#B98A00]">
+                        <span className="grid h-6 w-6 place-items-center rounded-full bg-sun text-sm text-ink">{order + 1}</span>
+                        {question.edgeLabels?.[id] ?? id}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                {!revealed && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setValue(ov.slice(0, -1))}
+                      disabled={ov.length === 0}
+                      className="flex-1 rounded-2xl border-2 border-b-4 border-line bg-white px-4 py-3 text-lg font-black text-[#5C5C5C] disabled:opacity-40"
+                    >
+                      撤销一步
+                    </button>
+                    <button
+                      onClick={() => setValue([])}
+                      disabled={ov.length === 0}
+                      className="flex-1 rounded-2xl border-2 border-b-4 border-line bg-white px-4 py-3 text-lg font-black text-[#5C5C5C] disabled:opacity-40"
+                    >
+                      重选
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {question.kind === 'table' && (
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div className="rounded-2xl border-2 border-line bg-white p-2">
+                <GraphBoard
+                  animateIn={false}
+                  layout={question.layout}
+                  vertices={question.vertices}
+                  edges={question.edges}
+                  directed={question.directed}
+                  edgeLabels={question.edgeLabels}
+                  showWeights
+                />
+              </div>
+              <div className="overflow-x-auto rounded-2xl border-2 border-line bg-white p-2">
+                <table className="w-full border-separate border-spacing-0 sm:border-spacing-1">
+                  <thead>
+                    <tr>
+                      <th className="min-w-16 px-1 text-base font-black text-[#8A8A8A]">轮次</th>
+                      {question.cols.map((col) => (
+                        <th key={col} className="min-w-8 px-0.5 text-base font-black text-[#5C5C5C] sm:min-w-12 sm:px-1">
+                          {col}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {question.rows.map((row, rowIndex) => (
+                      <tr key={row}>
+                        <th className="whitespace-nowrap px-1 text-left text-base font-black text-[#8A8A8A]">{row}</th>
+                        {question.cols.map((col, colIndex) => {
+                          const cell = tv[rowIndex]?.[colIndex] ?? ''
+                          const right = sameNumber(cell, question.answers[rowIndex][colIndex])
+                          return (
+                            <td key={col}>
+                              <input
+                                value={cell}
+                                onChange={(event) => {
+                                  const next = gridValue(value, question.rows.length, question.cols.length)
+                                  next[rowIndex][colIndex] = event.target.value
+                                  setValue(next)
+                                }}
+                                disabled={revealed}
+                                inputMode="text"
+                                className={`h-10 w-8 rounded-lg border-2 text-center text-base font-black outline-none sm:w-12 ${
+                                  revealed
+                                    ? right
+                                      ? 'border-grass bg-grass-soft text-grass-dark'
+                                      : 'border-coral bg-coral-soft text-coral-dark'
+                                    : 'border-line bg-canvas focus:border-sky'
+                                }`}
+                              />
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}

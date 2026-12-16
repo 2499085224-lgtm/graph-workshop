@@ -111,14 +111,29 @@ export default function GraphBoard({
           const from = layout[edge.from]
           const to = layout[edge.to]
           if (!from || !to) return null
+          const reverse = edges.some((other) => other.id !== edge.id && other.from === edge.to && other.to === edge.from)
           const geo = trimEdge(from, to, radius + 8)
+          const dx = to.x - from.x
+          const dy = to.y - from.y
+          const len = Math.hypot(dx, dy) || 1
+          const cx = (from.x + to.x) / 2 - (dy / len) * 64
+          const cy = (from.y + to.y) / 2 + (dx / len) * 64
+          const startTangent = Math.hypot(cx - from.x, cy - from.y) || 1
+          const endTangent = Math.hypot(to.x - cx, to.y - cy) || 1
+          const x1 = reverse ? from.x + ((cx - from.x) / startTangent) * (radius + 8) : geo.x1
+          const y1 = reverse ? from.y + ((cy - from.y) / startTangent) * (radius + 8) : geo.y1
+          const x2 = reverse ? to.x - ((to.x - cx) / endTangent) * (radius + 8) : geo.x2
+          const y2 = reverse ? to.y - ((to.y - cy) / endTangent) * (radius + 8) : geo.y2
+          const pathD = reverse ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`
+          const ux = reverse ? (to.x - cx) / endTangent : geo.ux
+          const uy = reverse ? (to.y - cy) / endTangent : geo.uy
           const style = edgeStyles?.[edge.id]
           const color = style?.color ?? edgeColors?.[edge.id]
           const isFlow = flowing?.includes(edge.id)
           const isGlow = glowing?.includes(edge.id)
           const gone = hiddenEdges.includes(edge.id)
-          const mx = (geo.x1 + geo.x2) / 2
-          const my = (geo.y1 + geo.y2) / 2
+          const mx = reverse ? 0.25 * from.x + 0.5 * cx + 0.25 * to.x : (geo.x1 + geo.x2) / 2
+          const my = reverse ? 0.25 * from.y + 0.5 * cy + 0.25 * to.y : (geo.y1 + geo.y2) / 2
           const baseWidth = style?.width ?? 9
           return (
             <g
@@ -128,32 +143,26 @@ export default function GraphBoard({
               onClick={onEdgeClick ? () => onEdgeClick(edge.id) : undefined}
               style={onEdgeClick ? { cursor: 'pointer' } : undefined}
             >
-              <line
-                x1={geo.x1}
-                y1={geo.y1}
-                x2={geo.x2}
-                y2={geo.y2}
+              <path
+                d={pathD}
+                fill="none"
                 stroke="transparent"
                 strokeWidth={Math.max(26, baseWidth + 18)}
               />
               {isGlow && (
-                <line
-                  x1={geo.x1}
-                  y1={geo.y1}
-                  x2={geo.x2}
-                  y2={geo.y2}
+                <path
+                  d={pathD}
+                  fill="none"
                   stroke={color ?? C.grass}
                   strokeWidth={26}
                   strokeLinecap="round"
                   opacity={0.18}
                 />
               )}
-              <motion.line
-                x1={geo.x1}
-                y1={geo.y1}
-                x2={geo.x2}
-                y2={geo.y2}
-                stroke={C.base}
+              <motion.path
+                d={pathD}
+                fill="none"
+                stroke={color ? C.base : C.ink}
                 strokeWidth={baseWidth + 1}
                 strokeLinecap="round"
                 pathLength={1}
@@ -170,11 +179,9 @@ export default function GraphBoard({
                 }}
               />
               {color && (
-                <motion.line
-                  x1={geo.x1}
-                  y1={geo.y1}
-                  x2={geo.x2}
-                  y2={geo.y2}
+                <motion.path
+                  d={pathD}
+                  fill="none"
                   stroke={color}
                   strokeWidth={baseWidth}
                   strokeLinecap="round"
@@ -196,11 +203,9 @@ export default function GraphBoard({
                 />
               )}
               {isFlow && (
-                <motion.line
-                  x1={geo.x1}
-                  y1={geo.y1}
-                  x2={geo.x2}
-                  y2={geo.y2}
+                <motion.path
+                  d={pathD}
+                  fill="none"
                   stroke="#FFFFFF"
                   strokeWidth={3.5}
                   strokeLinecap="round"
@@ -212,7 +217,7 @@ export default function GraphBoard({
               )}
               {directed && (
                 <polygon
-                  points={arrowPoints(geo.x2, geo.y2, geo.ux, geo.uy, 14)}
+                  points={arrowPoints(x2, y2, ux, uy, 14)}
                   fill={color ?? C.arrow}
                   opacity={gone ? 0 : 1}
                 />

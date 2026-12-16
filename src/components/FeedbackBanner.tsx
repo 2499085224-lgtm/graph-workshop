@@ -8,11 +8,12 @@ type Props = {
   tone: Tone
   title: string
   hint?: string
+  solution?: string[]
   figure?: ReactNode
   shakeKey?: number
 }
 
-export default function FeedbackBanner({ tone, title, hint, figure, shakeKey = 0 }: Props) {
+export default function FeedbackBanner({ tone, title, hint, solution, figure, shakeKey = 0 }: Props) {
   const correct = tone === 'grass'
   return (
     <motion.div
@@ -53,6 +54,16 @@ export default function FeedbackBanner({ tone, title, hint, figure, shakeKey = 0
         <div className="min-w-[9rem] flex-1">
           <div className={`text-xl font-black ${correct ? 'text-grass-dark' : 'text-[#C92727]'}`}>{title}</div>
           {hint && <div className="mt-0.5 text-base font-bold text-ink">{hint}</div>}
+          {solution && solution.length > 0 && (
+            <ol className="mt-2 flex flex-col gap-1 text-base font-bold leading-relaxed text-ink">
+              {solution.map((line, index) => (
+                <li key={line} className="flex gap-2">
+                  <span className={correct ? 'text-grass-dark' : 'text-[#C92727]'}>{index + 1}</span>
+                  {line}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
         {figure && <div className="ml-auto shrink-0">{figure}</div>}
       </div>

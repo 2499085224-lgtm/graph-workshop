@@ -10,3 +10,6 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+*.mjs
+tmp-*.png
+streamlit-mobile.png

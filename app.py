@@ -36,9 +36,15 @@ st.markdown(
         border: none !important;
         margin: 0 !important;
     }
-    iframe[title="streamlit.components.v1.html"] {
-        height: 100vh !important;
+    [data-testid="stIFrame"] {
         height: 100dvh !important;
+        overflow: hidden !important;
+    }
+    iframe[title="st.iframe"],
+    iframe[title="streamlit.components.v1.html"],
+    [data-testid="stIFrame"] iframe {
+        height: 100dvh !important;
+        min-height: 100dvh !important;
         width: 100% !important;
     }
     </style>

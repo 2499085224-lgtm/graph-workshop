@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { BookOpen, Flame, Pencil, Target, Trophy, Volume2, VolumeX, Waypoints } from 'lucide-react'
 import type { Tab } from '../lib/units'
 
@@ -18,6 +19,9 @@ type Props = {
 }
 
 export default function NavBar({ tab, onTab, completed, total, combo, muted, onMute }: Props) {
+  const [embedded, setEmbedded] = useState(false)
+  useEffect(() => setEmbedded(window.self !== window.top), [])
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b-2 border-line bg-white">
@@ -70,7 +74,7 @@ export default function NavBar({ tab, onTab, completed, total, combo, muted, onM
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        <div className="mx-auto flex h-16 max-w-md items-stretch">
+        <div className={`mx-auto flex h-16 max-w-md items-stretch ${embedded ? 'pr-16' : ''}`}>
           {TABS.map(({ id, label, Icon }) => {
             const active = tab === id
             return (

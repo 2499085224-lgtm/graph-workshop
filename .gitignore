@@ -1,0 +1,12 @@
+node_modules/
+shots/
+shots2/
+.tmpdir/
+*.tmp
+*.log
+__pycache__/
+.venv/
+venv/
+.DS_Store
+.vscode/
+.idea/

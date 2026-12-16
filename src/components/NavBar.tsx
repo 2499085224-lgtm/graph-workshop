@@ -74,7 +74,7 @@ export default function NavBar({ tab, onTab, completed, total, combo, muted, onM
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        <div className={`mx-auto flex h-16 max-w-md items-stretch ${embedded ? 'pr-16' : ''}`}>
+        <div className={`mx-auto flex h-16 max-w-md items-stretch ${embedded ? 'pr-24' : ''}`}>
           {TABS.map(({ id, label, Icon }) => {
             const active = tab === id
             return (
